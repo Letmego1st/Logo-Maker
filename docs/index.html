@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logo Maker — SVG Logo Generator Demo</title>
+<meta name="description" content="Live in-browser demo of the Logo Maker: generate an SVG logo from text, colors, and a shape.">
+<style>
+:root{--bg:#0f172a;--panel:#111c33;--panel2:#0b1222;--text:#e8eefc;--muted:#a8b3cc;--accent:#38bdf8;--accent2:#818cf8;--border:#263354;--radius:16px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:radial-gradient(900px 500px at 20% -10%,#1e3a5f 0,transparent 60%),var(--bg);color:var(--text);line-height:1.55}
+a{color:var(--accent)}a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+.wrap{max-width:960px;margin:0 auto;padding:24px 18px 48px}
+header{padding:28px 0 18px}
+.eyebrow{display:inline-block;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);border:1px solid var(--border);padding:5px 10px;border-radius:999px;background:rgba(56,189,248,.08)}
+h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.05;margin:14px 0 10px;letter-spacing:-.02em}
+h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{color:var(--muted);max-width:68ch;margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.field{margin-bottom:18px}
+label{font-weight:650;display:block;margin-bottom:7px}
+.hint{color:var(--muted);font-size:.88rem;margin-top:5px}
+input[type=text],select{width:100%;font:inherit;color:var(--text);background:#08101f;border:1px solid var(--border);border-radius:10px;padding:11px 12px}
+.colorRow{display:flex;align-items:center;gap:12px}
+input[type=color]{width:56px;height:44px;padding:2px;border:1px solid var(--border);border-radius:10px;background:#08101f;cursor:pointer}
+.hex{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--muted)}
+button{font:inherit;font-weight:650;border-radius:10px;padding:11px 18px;border:0;background:linear-gradient(90deg,#0284c7,#6366f1);color:#fff;cursor:pointer;width:100%}
+button:hover{filter:brightness(1.12)}
+.error{color:#fca5a5;min-height:1.4em;font-size:.92rem;margin:10px 0 0}
+.preview{background:repeating-conic-gradient(#16223f 0 25%,#101a30 0 50%) 0 0/24px 24px;border:1px solid var(--border);border-radius:12px;display:grid;place-items:center;padding:18px}
+.preview svg{width:min(100%,320px);height:auto;display:block}
+footer{margin-top:22px;color:var(--muted);font-size:.94rem;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<span class="eyebrow">Live demo</span>
+<h1>Logo <span>Maker</span></h1>
+<p class="lede">A live in-browser version of the original command-line logo generator. Pick up to three characters, two colors, and a shape — then download your logo as a crisp, scalable SVG.</p>
+</header>
+<main class="grid">
+<section class="card" aria-labelledby="controls-heading">
+<h2 id="controls-heading" style="margin-top:0">Design your logo</h2>
+<div class="field">
+<label for="logoText">Logo text</label>
+<input type="text" id="logoText" maxlength="3" value="SVG" autocomplete="off" aria-describedby="textHint">
+<p class="hint" id="textHint">1–3 characters, like initials.</p>
+</div>
+<div class="field">
+<label for="textColor">Text color</label>
+<div class="colorRow">
+<input type="color" id="textColor" value="#ffffff">
+<span class="hex" id="textColorHex">#ffffff</span>
+</div>
+</div>
+<div class="field">
+<label for="shape">Shape</label>
+<select id="shape">
+<option value="circle" selected>Circle</option>
+<option value="triangle">Triangle</option>
+<option value="square">Square</option>
+</select>
+</div>
+<div class="field">
+<label for="shapeColor">Shape color</label>
+<div class="colorRow">
+<input type="color" id="shapeColor" value="#0284c7">
+<span class="hex" id="shapeColorHex">#0284c7</span>
+</div>
+</div>
+<button type="button" id="downloadBtn">Download SVG</button>
+<p class="error" id="error" role="alert" aria-live="polite"></p>
+</section>
+<section class="card" aria-labelledby="preview-heading">
+<h2 id="preview-heading" style="margin-top:0">Preview</h2>
+<div class="preview" id="preview" aria-live="polite" aria-label="Logo preview"></div>
+<p class="hint" style="margin-top:12px">The preview updates live. The downloaded file is a standalone 300×200 SVG, same as the original CLI output.</p>
+</section>
+</main>
+<footer>
+<span>Demo only — everything runs in your browser.</span>
+<a href="https://github.com/Letmego1st/Logo-Maker">View the original repo on GitHub →</a>
+</footer>
+</div>
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var textInput = document.getElementById("logoText");
+  var textColor = document.getElementById("textColor");
+  var shapeSelect = document.getElementById("shape");
+  var shapeColor = document.getElementById("shapeColor");
+  var textHex = document.getElementById("textColorHex");
+  var shapeHex = document.getElementById("shapeColorHex");
+  var preview = document.getElementById("preview");
+  var error = document.getElementById("error");
+
+  function buildSvg() {
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("xmlns", NS);
+    svg.setAttribute("width", "300");
+    svg.setAttribute("height", "200");
+    svg.setAttribute("viewBox", "0 0 300 200");
+    svg.setAttribute("role", "img");
+    var title = document.createElementNS(NS, "title");
+    title.textContent = "Logo: " + textInput.value;
+    svg.appendChild(title);
+
+    var shape;
+    if (shapeSelect.value === "triangle") {
+      shape = document.createElementNS(NS, "polygon");
+      shape.setAttribute("points", "150,18 282,182 18,182");
+    } else if (shapeSelect.value === "square") {
+      shape = document.createElementNS(NS, "rect");
+      shape.setAttribute("x", "70");
+      shape.setAttribute("y", "20");
+      shape.setAttribute("width", "160");
+      shape.setAttribute("height", "160");
+    } else {
+      shape = document.createElementNS(NS, "circle");
+      shape.setAttribute("cx", "150");
+      shape.setAttribute("cy", "100");
+      shape.setAttribute("r", "80");
+    }
+    shape.setAttribute("fill", shapeColor.value);
+    svg.appendChild(shape);
+
+    var text = document.createElementNS(NS, "text");
+    text.setAttribute("x", "150");
+    text.setAttribute("y", shapeSelect.value === "triangle" ? "145" : "118");
+    text.setAttribute("text-anchor", "middle");
+    text.setAttribute("font-size", "60");
+    text.setAttribute("font-family", "Arial, Helvetica, sans-serif");
+    text.setAttribute("font-weight", "bold");
+    text.setAttribute("fill", textColor.value);
+    text.textContent = textInput.value;
+    svg.appendChild(text);
+    return svg;
+  }
+
+  function render() {
+    textHex.textContent = textColor.value;
+    shapeHex.textContent = shapeColor.value;
+    if (textInput.value.trim()) error.textContent = "";
+    preview.replaceChildren(buildSvg());
+  }
+
+  [textInput, textColor, shapeSelect, shapeColor].forEach(function (el) {
+    el.addEventListener("input", render);
+    el.addEventListener("change", render);
+  });
+
+  document.getElementById("downloadBtn").addEventListener("click", function () {
+    if (!textInput.value.trim()) {
+      error.textContent = "Please enter 1–3 characters for your logo text.";
+      textInput.focus();
+      return;
+    }
+    error.textContent = "";
+    var source = new XMLSerializer().serializeToString(buildSvg());
+    var blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "logo.svg";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
